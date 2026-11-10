@@ -35,6 +35,7 @@ type OpenAPIDocument struct {
 	Package    string                            `json:"x-resgen-package,omitempty"`
 	Validators []MetaInfo                        `json:"x-resgen-validators,omitempty"`
 	Scalars    map[string]*ScalarInfo            `json:"x-resgen-scalars,omitempty"`
+	Unions     []*UnionInfo                      `json:"x-resgen-unions,omitempty"`
 }
 
 type OpenAPIServer struct {
@@ -78,6 +79,7 @@ type OpenAPIParameter struct {
 	Description string         `json:"description,omitempty"`
 	Required    bool           `json:"required"`
 	Schema      *OpenAPISchema `json:"schema,omitempty"`
+	TypeDSL     string         `json:"x-res-type-dsl,omitempty"`
 }
 
 type OpenAPIRequestBody struct {
@@ -115,6 +117,10 @@ type OpenAPISchema struct {
 	ResFile              string                    `json:"x-res-file,omitempty"`
 	ResEnumCases         []EnumCaseInfo            `json:"x-res-enum-cases,omitempty"`
 	ResPayload           string                    `json:"x-res-payload,omitempty"`
+	ResTypeParams        []string                  `json:"x-res-type-params,omitempty"`
+	ResTypeDSL           string                    `json:"x-res-type-dsl,omitempty"`
+	ResIsUnion           bool                      `json:"x-res-is-union,omitempty"`
+	ResUnionParam        string                    `json:"x-res-union-param,omitempty"`
 }
 
 // ConvertToOpenAPI3 converts the internal DataContext to OpenAPI 3.0.3 document
@@ -134,6 +140,7 @@ func ConvertToOpenAPI3(ctx *DataContext) *OpenAPIDocument {
 		Package:    ctx.Package,
 		Validators: ctx.Validators,
 		Scalars:    ctx.Scalars,
+		Unions:     ctx.Unions,
 	}
 
 	if ctx.Info.BaseURL != "" {
@@ -150,16 +157,24 @@ func ConvertToOpenAPI3(ctx *DataContext) *OpenAPIDocument {
 
 	for _, m := range ctx.Models {
 		schema := &OpenAPISchema{
-			Type:        "object",
-			Title:       m.Name,
-			Description: m.Doc,
-			Properties:  make(map[string]*OpenAPISchema),
-			ResFile:     m.SourceFile,
+			Type:          "object",
+			Title:         m.Name,
+			Description:   m.Doc,
+			Properties:    make(map[string]*OpenAPISchema),
+			ResFile:       m.SourceFile,
+			ResTypeParams: m.TypeParams,
 		}
 
 		var reqList []string
 		for _, f := range m.Fields {
-			propSchema := buildTypeSchema(f.Type, ctx.Scalars, modelMap)
+			propSchema := buildTypeSchemaWithParams(f.Type, ctx.Scalars, modelMap, m.TypeParams)
+			if f.OriginalType != "" {
+				propSchema.ResTypeDSL = f.OriginalType
+			}
+			if f.IsUnion {
+				propSchema.ResIsUnion = true
+				propSchema.ResUnionParam = f.UnionParamExp
+			}
 			if f.IsPayload {
 				propSchema.ResPayload = f.PayloadArg
 				codec := f.PayloadCodec
@@ -303,6 +318,7 @@ func ConvertToOpenAPI3(ctx *DataContext) *OpenAPIDocument {
 						Description: arg.Doc,
 						Required:    isReq,
 						Schema:      buildTypeSchema(arg.Type, ctx.Scalars, modelMap),
+						TypeDSL:     arg.Type,
 					}
 					op.Parameters = append(op.Parameters, param)
 				}
@@ -381,7 +397,7 @@ func ConvertToOpenAPI3(ctx *DataContext) *OpenAPIDocument {
 							},
 						},
 					}
-				} else if ep.ReturnTypeBase != "" && doc.Components.Schemas[ep.ReturnTypeBase] != nil {
+				} else if ep.IsReturnWrapped && ep.ReturnTypeBase != "" && doc.Components.Schemas[ep.ReturnTypeBase] != nil {
 					successResp.Content[respMime] = OpenAPIMediaType{
 						Schema: &OpenAPISchema{
 							Ref: "#/components/schemas/" + ep.ReturnTypeBase,
@@ -427,49 +443,63 @@ func convertToOpenAPIPath(path string) string {
 }
 
 func buildTypeSchema(t string, scalars map[string]*ScalarInfo, models map[string]*ModelInfo) *OpenAPISchema {
-	clean := strings.TrimPrefix(t, "*")
+	return buildTypeSchemaWithParams(t, scalars, models, nil)
+}
+
+func buildTypeSchemaWithParams(t string, scalars map[string]*ScalarInfo, models map[string]*ModelInfo, typeParams []string) *OpenAPISchema {
+	clean := strings.TrimSpace(t)
+	clean = strings.TrimPrefix(clean, "*")
 	clean = strings.TrimSuffix(clean, "!")
-	isArray := false
+	clean = strings.TrimSpace(clean)
+
+	// 1. 处理 Go 切片风格: []Type 或 []*Type
 	if strings.HasPrefix(clean, "[]") {
-		isArray = true
-		clean = strings.TrimPrefix(clean, "[]")
-		clean = strings.TrimPrefix(clean, "*")
-		clean = strings.TrimSuffix(clean, "!")
-	}
-
-	var schema *OpenAPISchema
-	switch strings.ToLower(clean) {
-	case "string":
-		schema = &OpenAPISchema{Type: "string"}
-	case "int", "int8", "int16", "int32", "int64", "uint", "uint8", "uint16", "uint32", "uint64":
-		schema = &OpenAPISchema{Type: "integer"}
-	case "float", "float32", "float64":
-		schema = &OpenAPISchema{Type: "number"}
-	case "bool", "boolean":
-		schema = &OpenAPISchema{Type: "boolean"}
-	case "time":
-		schema = &OpenAPISchema{Type: "string", Format: "date-time"}
-	case "file":
-		schema = &OpenAPISchema{Type: "string", Format: "binary"}
-	case "any":
-		schema = &OpenAPISchema{Type: "object"}
-	default:
-		if models[clean] != nil {
-			schema = &OpenAPISchema{Ref: "#/components/schemas/" + clean}
-		} else if s, ok := scalars[clean]; ok {
-			schema = buildTypeSchema(s.BaseType, scalars, models)
-		} else {
-			schema = &OpenAPISchema{Type: "string"}
-		}
-	}
-
-	if isArray {
+		subType := strings.TrimPrefix(clean, "[]")
 		return &OpenAPISchema{
 			Type:  "array",
-			Items: schema,
+			Items: buildTypeSchemaWithParams(subType, scalars, models, typeParams),
 		}
 	}
-	return schema
+
+	// 2. 处理 DSL/GraphQL 列表风格: [Type] 或 [Type!]
+	if strings.HasPrefix(clean, "[") && strings.HasSuffix(clean, "]") {
+		subType := clean[1 : len(clean)-1]
+		return &OpenAPISchema{
+			Type:  "array",
+			Items: buildTypeSchemaWithParams(subType, scalars, models, typeParams),
+		}
+	}
+
+	for _, tp := range typeParams {
+		if clean == tp {
+			return &OpenAPISchema{Type: clean}
+		}
+	}
+
+	switch strings.ToLower(clean) {
+	case "string":
+		return &OpenAPISchema{Type: "string"}
+	case "int", "int8", "int16", "int32", "int64", "uint", "uint8", "uint16", "uint32", "uint64":
+		return &OpenAPISchema{Type: "integer"}
+	case "float", "float32", "float64":
+		return &OpenAPISchema{Type: "number"}
+	case "bool", "boolean":
+		return &OpenAPISchema{Type: "boolean"}
+	case "time":
+		return &OpenAPISchema{Type: "string", Format: "date-time"}
+	case "file":
+		return &OpenAPISchema{Type: "string", Format: "binary"}
+	case "any":
+		return &OpenAPISchema{Type: "object"}
+	default:
+		if models[clean] != nil {
+			return &OpenAPISchema{Ref: "#/components/schemas/" + clean}
+		} else if s, ok := scalars[clean]; ok {
+			return buildTypeSchemaWithParams(s.BaseType, scalars, models, typeParams)
+		} else {
+			return &OpenAPISchema{Type: "string"}
+		}
+	}
 }
 
 func getBaseName(p string) string {

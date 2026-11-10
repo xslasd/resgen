@@ -19,7 +19,7 @@ import (
 	"golang.org/x/tools/imports"
 )
 
-const Version = "v0.7.6"
+const Version = "v0.7.7"
 
 //go:embed templates/engine.tmpl
 var engineTmpl string
@@ -362,9 +362,15 @@ func formatTypeRef(t parser.TypeRef) string {
 		}
 		res += "<" + strings.Join(args, ", ") + ">"
 	}
+	if t.ItemNotNull {
+		res += "!"
+	}
 	depth := t.GetArrayDepth()
 	for i := 0; i < depth; i++ {
 		res = "[" + res + "]"
+	}
+	if depth > 0 && t.ArrNotNull {
+		res += "!"
 	}
 	return res
 }
@@ -1241,7 +1247,7 @@ func Generate(schema *parser.Schema, targetDir string, conf *config.Config) erro
 					Doc:      resolveComment(field.Doc, field.TrailingDoc),
 					Type:     fieldType,
 					GoType:   goType,
-					IsScalar: ctx.Scalars[field.Type.Name] != nil || ctx.Enums[field.Type.Name] != nil,
+					IsScalar: ctx.Scalars[field.Type.Name] != nil,
 					IsEnum:   ctx.Enums[field.Type.Name] != nil,
 					ScalarModel: func() string {
 						if s, ok := ctx.Config.Scalars[field.Type.Name]; ok && s.Model != "" {
@@ -1257,7 +1263,7 @@ func Generate(schema *parser.Schema, targetDir string, conf *config.Config) erro
 							return goType
 						}
 					}(),
-					OriginalType: field.Type.Name,
+					OriginalType: formatTypeRef(field.Type),
 					Tag:          generateTags(field.Name, ctx.Config, alias),
 					XMLName: func() string {
 						if alias != "" {
@@ -1278,7 +1284,7 @@ func Generate(schema *parser.Schema, targetDir string, conf *config.Config) erro
 					UnionParamExp:    strings.Trim(field.Type.UnionParam, "()"),
 					UnionParamGoName: capitalize(strings.TrimPrefix(strings.Trim(field.Type.UnionParam, "()"), "input.")),
 				})
-				if ctx.Scalars[field.Type.Name] != nil || ctx.Enums[field.Type.Name] != nil {
+				if ctx.Scalars[field.Type.Name] != nil {
 					m.HasScalar = true
 				}
 				if ctx.UnionMap[field.Type.Name] != nil {
@@ -1322,7 +1328,7 @@ func Generate(schema *parser.Schema, targetDir string, conf *config.Config) erro
 		for _, m := range ctx.Models {
 			for _, f := range m.Fields {
 				if f.RefModel != nil {
-					if !m.HasScalar && (f.RefModel.HasScalar || (ctx.Enums != nil && ctx.Enums[f.OriginalType] != nil)) {
+					if !m.HasScalar && f.RefModel.HasScalar {
 						m.HasScalar = true
 						changed = true
 					}
@@ -1337,24 +1343,7 @@ func Generate(schema *parser.Schema, targetDir string, conf *config.Config) erro
 
 	// 计算每个字段的 GoTypeDTO、IsArray、IsPointer 辅助属性
 	for _, m := range ctx.Models {
-		for i := range m.Fields {
-			field := &m.Fields[i]
-			field.IsArray = strings.Contains(field.GoType, "[]")
-			field.IsPointer = strings.HasPrefix(field.GoType, "*")
-			field.IsArrayElementPointer = field.IsArray && strings.HasPrefix(strings.TrimPrefix(field.GoType, "*"), "[]*")
-
-			if field.IsScalar {
-				goTypeDTO := field.BaseGoType
-				if strings.HasPrefix(field.GoType, "*") && !strings.HasPrefix(goTypeDTO, "*") {
-					goTypeDTO = "*" + goTypeDTO
-				}
-				field.GoTypeDTO = goTypeDTO
-			} else if field.RefModel != nil && field.RefModel.HasScalar {
-				field.GoTypeDTO = strings.ReplaceAll(field.GoType, field.RefModel.Name, field.RefModel.Name+"DTO")
-			} else {
-				field.GoTypeDTO = field.GoType
-			}
-		}
+		populateModelFieldMeta(m)
 	}
 
 	// 验证所有联合类型的声明是否合法 (判别器类型必须是枚举)
@@ -1374,13 +1363,14 @@ func Generate(schema *parser.Schema, targetDir string, conf *config.Config) erro
 				found := false
 				for _, pf := range m.Fields {
 					if pf.Name == f.UnionParamGoName {
+						cleanDiscType := strings.Trim(pf.OriginalType, "*! ")
 						// 判别器类型必须是枚举
-						if ctx.Enums[pf.OriginalType] == nil {
+						if ctx.Enums[cleanDiscType] == nil {
 							return fmt.Errorf("模型 %s 的多态联合类型字段 %s 依赖的判别器字段 %s 必须为枚举类型 (当前为 %s)", m.Name, f.Name, f.UnionParamGoName, pf.OriginalType)
 						}
 
 						// 强类型比对：判别器字段的类型必须与联合类型定义时要求的类型一致
-						if !strings.EqualFold(pf.OriginalType, f.UnionModel.ParamName) {
+						if !strings.EqualFold(cleanDiscType, f.UnionModel.ParamName) {
 							return fmt.Errorf("模型 %s 的多态联合类型字段 %s 依赖的判别器字段 %s 类型不匹配：期望 %s，实际为 %s", m.Name, f.Name, f.UnionParamGoName, f.UnionModel.ParamName, pf.OriginalType)
 						}
 
@@ -1750,7 +1740,7 @@ func Generate(schema *parser.Schema, targetDir string, conf *config.Config) erro
 					}
 					argInfo := ArgumentInfo{
 						Name: argName, Alias: alias, GoName: capitalize(arg.Name), Type: formatTypeRef(arg.Type), GoType: goType, Source: "Body", Doc: arg.Doc,
-						IsScalar: ctx.Scalars[arg.Type.Name] != nil || ctx.Enums[arg.Type.Name] != nil,
+						IsScalar: ctx.Scalars[arg.Type.Name] != nil,
 						IsEnum:   ctx.Enums[arg.Type.Name] != nil,
 						ScalarModel: func() string {
 							if s, ok := ctx.Config.Scalars[arg.Type.Name]; ok && s.Model != "" {
@@ -1780,7 +1770,8 @@ func Generate(schema *parser.Schema, targetDir string, conf *config.Config) erro
 						argInfo.Source = "Query"
 						if ref, ok := ctx.ModelMap[arg.Type.Name]; ok {
 							for _, f := range ref.Fields {
-								if fRef, ok := ctx.ModelMap[f.OriginalType]; ok && len(fRef.Fields) > 0 {
+								cleanFType := strings.Trim(f.OriginalType, "*[]! ")
+								if fRef, ok := ctx.ModelMap[cleanFType]; ok && len(fRef.Fields) > 0 {
 									fmt.Printf("❌ 错误: GET 方法 [%s] 的参数 [%s] 包含嵌套结构体 [%s]。GET 参数必须是扁平结构。\n", ep.Name, arg.Name, f.Name)
 									os.Exit(1)
 								}
@@ -1855,7 +1846,7 @@ func Generate(schema *parser.Schema, targetDir string, conf *config.Config) erro
 					method.IsInputPointer = strings.HasPrefix(args[0].GoType, "*")
 					method.IsArgsWrapped = false
 					method.Args = args
-				} else if len(args) == 1 && args[0].RefModel != nil && (args[0].Source == "Body" || (ep.Method == "GET" && !args[0].IsScalar)) {
+				} else if len(args) == 1 && args[0].RefModel != nil && (args[0].Source == "Body" || (ep.Method == "GET" && !args[0].IsScalar && !args[0].IsEnum)) {
 					method.InputName = args[0].RefModel.Name
 					method.InputGoType = args[0].GoType
 					method.IsInputPointer = strings.HasPrefix(args[0].GoType, "*")
@@ -1872,19 +1863,25 @@ func Generate(schema *parser.Schema, targetDir string, conf *config.Config) erro
 							Doc:            arg.Doc,
 							Type:           arg.Type,
 							GoType:         arg.GoType,
-							IsScalar:       arg.IsScalar || ctx.Enums[arg.Type] != nil,
-							IsEnum:         arg.IsEnum || ctx.Enums[arg.Type] != nil,
+							IsScalar:       arg.IsScalar,
+							IsEnum:         arg.IsEnum,
 							ScalarModel:    arg.ScalarModel,
 							BaseGoType:     arg.BaseGoType,
 							OriginalType:   arg.Type,
 							Tag:            generateTags(arg.Name, ctx.Config, arg.Alias),
+							Source:         arg.Source,
+							RefModel:       arg.RefModel,
 							Validators:     arg.Validators,
 							ItemValidators: arg.ItemValidators,
 						})
-						if arg.IsScalar || ctx.Enums[arg.Type] != nil {
+						if arg.IsScalar || (arg.RefModel != nil && arg.RefModel.HasScalar) {
 							inputModel.HasScalar = true
 						}
+						if arg.RefModel != nil && arg.RefModel.HasUnion {
+							inputModel.HasUnion = true
+						}
 					}
+					populateModelFieldMeta(inputModel)
 					method.InputName = inputModelName
 					method.InputGoType = "*" + inputModelName
 					method.IsInputPointer = true
@@ -2659,7 +2656,7 @@ func formatValue(val parser.Value, targetType string, modelContext *ModelInfo, p
 						goPath += f.Name
 						if i < len(parts)-1 {
 							goPath += "."
-							if nextModel, ok := fullModelMap[strings.TrimLeft(f.OriginalType, "*[]")]; ok {
+							if nextModel, ok := fullModelMap[strings.Trim(f.OriginalType, "*[]! ")]; ok {
 								currentModel = nextModel
 								foundField = true
 								break
@@ -2858,12 +2855,34 @@ func renderAll(ctx *DataContext, targetDir string) error {
 	return nil
 }
 
+func populateModelFieldMeta(m *ModelInfo) {
+	for i := range m.Fields {
+		field := &m.Fields[i]
+		field.IsArray = strings.Contains(field.GoType, "[]")
+		field.IsPointer = strings.HasPrefix(field.GoType, "*")
+		field.IsArrayElementPointer = field.IsArray && strings.HasPrefix(strings.TrimPrefix(field.GoType, "*"), "[]*")
+
+		if field.IsScalar {
+			goTypeDTO := field.BaseGoType
+			if strings.HasPrefix(field.GoType, "*") && !strings.HasPrefix(goTypeDTO, "*") {
+				goTypeDTO = "*" + goTypeDTO
+			}
+			field.GoTypeDTO = goTypeDTO
+		} else if field.RefModel != nil && field.RefModel.HasScalar {
+			field.GoTypeDTO = strings.ReplaceAll(field.GoType, field.RefModel.Name, field.RefModel.Name+"DTO")
+		} else {
+			field.GoTypeDTO = field.GoType
+		}
+	}
+}
+
 func hasFileInModel(m *ModelInfo, modelMap map[string]*ModelInfo) bool {
 	for _, f := range m.Fields {
-		if f.Type == "*multipart.FileHeader" || f.Type == "[]*multipart.FileHeader" {
+		if strings.Contains(f.Type, "multipart.FileHeader") || strings.Contains(f.GoType, "multipart.FileHeader") {
 			return true
 		}
-		if ref, ok := modelMap[f.OriginalType]; ok {
+		cleanType := strings.Trim(f.OriginalType, "*[]! ")
+		if ref, ok := modelMap[cleanType]; ok {
 			if hasFileInModel(ref, modelMap) {
 				return true
 			}

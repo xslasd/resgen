@@ -184,7 +184,8 @@
             "required": false,
             "schema": {
               "type": "integer"
-            }
+            },
+            "x-res-type-dsl": "Int"
           },
           {
             "name": "size",
@@ -192,7 +193,8 @@
             "required": false,
             "schema": {
               "type": "integer"
-            }
+            },
+            "x-res-type-dsl": "Int"
           }
         ],
         "responses": {
@@ -248,7 +250,8 @@
             "required": false,
             "schema": {
               "type": "integer"
-            }
+            },
+            "x-res-type-dsl": "Int"
           },
           {
             "name": "size",
@@ -256,7 +259,8 @@
             "required": false,
             "schema": {
               "type": "integer"
-            }
+            },
+            "x-res-type-dsl": "Int"
           }
         ],
         "responses": {
@@ -349,7 +353,8 @@
             "required": true,
             "schema": {
               "type": "integer"
-            }
+            },
+            "x-res-type-dsl": "Int"
           }
         ],
         "responses": {
@@ -389,7 +394,8 @@
             "required": true,
             "schema": {
               "type": "integer"
-            }
+            },
+            "x-res-type-dsl": "Int"
           }
         ],
         "responses": {
@@ -695,7 +701,8 @@
             "required": true,
             "schema": {
               "type": "integer"
-            }
+            },
+            "x-res-type-dsl": "Int"
           }
         ],
         "responses": {
@@ -1013,7 +1020,8 @@
             "required": false,
             "schema": {
               "type": "string"
-            }
+            },
+            "x-res-type-dsl": "UserRole"
           },
           {
             "name": "status",
@@ -1021,7 +1029,8 @@
             "required": false,
             "schema": {
               "type": "string"
-            }
+            },
+            "x-res-type-dsl": "RecordStatus"
           }
         ],
         "responses": {
@@ -1261,7 +1270,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "x-res-type-dsl": "String!"
           }
         ],
         "requestBody": {
@@ -1499,7 +1509,8 @@
             "required": false,
             "schema": {
               "$ref": "#/components/schemas/QueryEventsInput"
-            }
+            },
+            "x-res-type-dsl": "QueryEventsInput"
           }
         ],
         "responses": {
@@ -1556,7 +1567,8 @@
             "required": true,
             "schema": {
               "type": "integer"
-            }
+            },
+            "x-res-type-dsl": "Int"
           }
         ],
         "responses": {
@@ -1844,7 +1856,8 @@
             "required": true,
             "schema": {
               "type": "integer"
-            }
+            },
+            "x-res-type-dsl": "Int"
           }
         ],
         "responses": {
@@ -1896,7 +1909,8 @@
             "required": true,
             "schema": {
               "type": "integer"
-            }
+            },
+            "x-res-type-dsl": "Int"
           }
         ],
         "responses": {
@@ -1948,7 +1962,8 @@
             "required": false,
             "schema": {
               "type": "string"
-            }
+            },
+            "x-res-type-dsl": "String"
           }
         ],
         "responses": {
@@ -2106,7 +2121,8 @@
             "required": true,
             "schema": {
               "type": "integer"
-            }
+            },
+            "x-res-type-dsl": "Int"
           }
         ],
         "responses": {
@@ -2264,7 +2280,8 @@
             "required": false,
             "schema": {
               "type": "integer"
-            }
+            },
+            "x-res-type-dsl": "Int"
           },
           {
             "name": "size",
@@ -2272,7 +2289,8 @@
             "required": false,
             "schema": {
               "type": "integer"
-            }
+            },
+            "x-res-type-dsl": "Int"
           }
         ],
         "responses": {
@@ -2313,7 +2331,8 @@
             "required": true,
             "schema": {
               "type": "integer"
-            }
+            },
+            "x-res-type-dsl": "Int"
           }
         ],
         "responses": {
@@ -2351,7 +2370,8 @@
             "required": true,
             "schema": {
               "type": "integer"
-            }
+            },
+            "x-res-type-dsl": "Int"
           }
         ],
         "responses": {
@@ -2403,7 +2423,8 @@
             "required": true,
             "schema": {
               "type": "integer"
-            }
+            },
+            "x-res-type-dsl": "Int"
           }
         ],
         "responses": {
@@ -2443,7 +2464,8 @@
             "required": false,
             "schema": {
               "type": "integer"
-            }
+            },
+            "x-res-type-dsl": "Int"
           }
         ],
         "responses": {
@@ -2601,7 +2623,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "x-res-type-dsl": "String!"
           }
         ],
         "responses": {
@@ -2706,7 +2729,8 @@
             "required": true,
             "schema": {
               "type": "integer"
-            }
+            },
+            "x-res-type-dsl": "Int!"
           }
         ],
         "responses": {
@@ -2811,7 +2835,8 @@
             "required": true,
             "schema": {
               "type": "integer"
-            }
+            },
+            "x-res-type-dsl": "Int!"
           }
         ],
         "responses": {
@@ -2861,13 +2886,16 @@
         ],
         "properties": {
           "city": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String!"
           },
           "street": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String!"
           },
           "zip_code": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String"
           }
         },
         "x-res-file": "04_content_type.res"
@@ -2883,13 +2911,16 @@
         ],
         "properties": {
           "content": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String!"
           },
           "id": {
-            "type": "integer"
+            "type": "integer",
+            "x-res-type-dsl": "Int!"
           },
           "title": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String!"
           }
         },
         "x-res-file": "01_wrapper.res"
@@ -2904,15 +2935,21 @@
         ],
         "properties": {
           "batch_name": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String!"
           },
           "items": {
+            "type": "array",
             "description": "2. 嵌套数组切片中的联合类型 (列表)",
-            "$ref": "#/components/schemas/PostDetailInput"
+            "items": {
+              "$ref": "#/components/schemas/PostDetailInput"
+            },
+            "x-res-type-dsl": "[PostDetailInput!]!"
           },
           "pinned_post": {
             "description": "1. 嵌套单对象中的联合类型 (可空)",
-            "$ref": "#/components/schemas/PostDetailInput"
+            "$ref": "#/components/schemas/PostDetailInput",
+            "x-res-type-dsl": "PostDetailInput"
           }
         },
         "x-res-file": "07_union.res"
@@ -2928,13 +2965,19 @@
         ],
         "properties": {
           "batch_name": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String!"
           },
           "items": {
-            "$ref": "#/components/schemas/ContentPostItem"
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContentPostItem"
+            },
+            "x-res-type-dsl": "[ContentPostItem!]!"
           },
           "total": {
-            "type": "integer"
+            "type": "integer",
+            "x-res-type-dsl": "Int!"
           }
         },
         "x-res-file": "07_union.res"
@@ -2947,7 +2990,11 @@
         ],
         "properties": {
           "ids": {
-            "type": "string"
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "x-res-type-dsl": "[Int!]!"
           }
         }
       },
@@ -2959,7 +3006,8 @@
         ],
         "properties": {
           "task_id": {
-            "type": "integer"
+            "type": "integer",
+            "x-res-type-dsl": "Int!"
           }
         }
       },
@@ -2975,19 +3023,27 @@
         ],
         "properties": {
           "children": {
-            "$ref": "#/components/schemas/CategoryTreeNode"
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CategoryTreeNode"
+            },
+            "x-res-type-dsl": "[CategoryTreeNode!]"
           },
           "id": {
-            "type": "integer"
+            "type": "integer",
+            "x-res-type-dsl": "Int!"
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String!"
           },
           "parent_id": {
-            "type": "integer"
+            "type": "integer",
+            "x-res-type-dsl": "Int!"
           },
           "sort": {
-            "type": "integer"
+            "type": "integer",
+            "x-res-type-dsl": "Int!"
           }
         },
         "x-res-file": "01_wrapper.res"
@@ -3003,15 +3059,18 @@
           "body": {
             "type": "string",
             "description": "【载荷解封字段】物理传输格式为字符串，内部补充明文结构契约: T (Codec: json)\n载体字段：body 里装 T 的明文（默认 json）",
-            "x-res-payload": "T"
+            "x-res-payload": "T",
+            "x-res-type-dsl": "String!"
           },
           "kid": {
             "type": "string",
-            "description": "密钥版本"
+            "description": "密钥版本",
+            "x-res-type-dsl": "String"
           },
           "ver": {
             "type": "integer",
-            "description": "明文格式版本（密文外层）"
+            "description": "明文格式版本（密文外层）",
+            "x-res-type-dsl": "Int"
           }
         },
         "x-res-file": "09_envelope.res"
@@ -3027,7 +3086,8 @@
           "cipher": {
             "type": "string",
             "description": "【载荷解封字段】物理传输格式为字符串，内部补充明文结构契约: T (Codec: json)",
-            "x-res-payload": "T"
+            "x-res-payload": "T",
+            "x-res-type-dsl": "String!"
           }
         },
         "x-res-file": "09_envelope.res"
@@ -3041,13 +3101,18 @@
         ],
         "properties": {
           "id": {
-            "type": "integer"
+            "type": "integer",
+            "x-res-type-dsl": "Int!"
           },
           "payload": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "ContentPayload",
+            "x-res-is-union": true,
+            "x-res-union-param": "type"
           },
           "type": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "UnionKind!"
           }
         },
         "x-res-file": "07_union.res"
@@ -3061,10 +3126,12 @@
         ],
         "properties": {
           "content": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String!"
           },
           "title": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String!"
           }
         }
       },
@@ -3078,14 +3145,17 @@
         ],
         "properties": {
           "end_time": {
-            "type": "integer"
+            "type": "integer",
+            "x-res-type-dsl": "Int!"
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String!"
           },
           "st_time": {
             "type": "integer",
-            "description": "使用 @alias 自定义传输别名，兼容老前端/老系统不规范命名"
+            "description": "使用 @alias 自定义传输别名，兼容老前端/老系统不规范命名",
+            "x-res-type-dsl": "Int!"
           }
         },
         "x-res-file": "03_scalar.res"
@@ -3099,11 +3169,15 @@
         "properties": {
           "payload": {
             "type": "string",
-            "description": "2. 联合类型字段，通过 (type) 显式关联同级的判别器字段"
+            "description": "2. 联合类型字段，通过 (type) 显式关联同级的判别器字段",
+            "x-res-type-dsl": "ContentPayload",
+            "x-res-is-union": true,
+            "x-res-union-param": "type"
           },
           "type": {
             "type": "string",
-            "description": "1. 判别器字段（这里它的类型是 UnionKind，符合 ContentPayload 的要求）"
+            "description": "1. 判别器字段（这里它的类型是 UnionKind，符合 ContentPayload 的要求）",
+            "x-res-type-dsl": "UnionKind!"
           }
         },
         "x-res-file": "07_union.res"
@@ -3117,10 +3191,12 @@
         ],
         "properties": {
           "name": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String!"
           },
           "price": {
-            "type": "number"
+            "type": "number",
+            "x-res-type-dsl": "Float!"
           }
         },
         "x-res-file": "05_status_wrap.res"
@@ -3134,13 +3210,16 @@
         ],
         "properties": {
           "created_at": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "SpecialTime"
           },
           "role": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "UserRole!"
           },
           "status": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "RecordStatus!"
           }
         },
         "x-res-file": "08_enum.res"
@@ -3153,7 +3232,8 @@
         ],
         "properties": {
           "task_id": {
-            "type": "integer"
+            "type": "integer",
+            "x-res-type-dsl": "Int!"
           }
         }
       },
@@ -3168,11 +3248,13 @@
         "properties": {
           "login_id": {
             "type": "string",
-            "description": "---------- 业务模型 ----------"
+            "description": "---------- 业务模型 ----------",
+            "x-res-type-dsl": "String!"
           },
           "password": {
             "type": "string",
-            "description": "---------- 业务模型 ----------"
+            "description": "---------- 业务模型 ----------",
+            "x-res-type-dsl": "String!"
           }
         },
         "x-res-file": "09_envelope.res"
@@ -3185,10 +3267,12 @@
         ],
         "properties": {
           "device_id": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String!"
           },
           "input": {
-            "$ref": "#/components/schemas/EnvLoginReq"
+            "$ref": "#/components/schemas/EnvLoginReq",
+            "x-res-type-dsl": "EnvLoginReq"
           }
         }
       },
@@ -3201,10 +3285,12 @@
         ],
         "properties": {
           "amount": {
-            "type": "integer"
+            "type": "integer",
+            "x-res-type-dsl": "Int!"
           },
           "order_id": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String!"
           }
         },
         "x-res-file": "09_envelope.res"
@@ -3217,7 +3303,8 @@
         ],
         "properties": {
           "ok": {
-            "type": "boolean"
+            "type": "boolean",
+            "x-res-type-dsl": "Boolean!"
           }
         },
         "x-res-file": "09_envelope.res"
@@ -3231,10 +3318,12 @@
         ],
         "properties": {
           "access_token": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String!"
           },
           "expires_in": {
-            "type": "integer"
+            "type": "integer",
+            "x-res-type-dsl": "Int!"
           }
         },
         "x-res-file": "09_envelope.res"
@@ -3250,19 +3339,24 @@
         ],
         "properties": {
           "created_at": {
-            "type": "integer"
+            "type": "integer",
+            "x-res-type-dsl": "Int"
           },
           "end_time": {
-            "type": "integer"
+            "type": "integer",
+            "x-res-type-dsl": "Int"
           },
           "id": {
-            "type": "integer"
+            "type": "integer",
+            "x-res-type-dsl": "Int!"
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String!"
           },
           "start_time": {
-            "type": "integer"
+            "type": "integer",
+            "x-res-type-dsl": "Int!"
           }
         },
         "x-res-file": "03_scalar.res"
@@ -3276,10 +3370,12 @@
         ],
         "properties": {
           "email": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String!"
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String!"
           }
         },
         "x-res-file": "04_content_type.res"
@@ -3295,10 +3391,12 @@
           "data": {
             "type": "string",
             "description": "【载荷解封字段】物理传输格式为字符串，内部补充明文结构契约: T (Codec: json)",
-            "x-res-payload": "T"
+            "x-res-payload": "T",
+            "x-res-type-dsl": "String!"
           },
           "enc": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String"
           }
         },
         "x-res-file": "09_envelope.res"
@@ -3312,10 +3410,12 @@
         ],
         "properties": {
           "content": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String!"
           },
           "title": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String!"
           }
         },
         "x-res-file": "04_content_type.res"
@@ -3325,10 +3425,12 @@
         "title": "ListArticlesArgs",
         "properties": {
           "page": {
-            "type": "integer"
+            "type": "integer",
+            "x-res-type-dsl": "Int"
           },
           "size": {
-            "type": "integer"
+            "type": "integer",
+            "x-res-type-dsl": "Int"
           }
         }
       },
@@ -3337,10 +3439,12 @@
         "title": "ListArticlesV2Args",
         "properties": {
           "page": {
-            "type": "integer"
+            "type": "integer",
+            "x-res-type-dsl": "Int"
           },
           "size": {
-            "type": "integer"
+            "type": "integer",
+            "x-res-type-dsl": "Int"
           }
         }
       },
@@ -3349,10 +3453,12 @@
         "title": "ListProductsArgs",
         "properties": {
           "page": {
-            "type": "integer"
+            "type": "integer",
+            "x-res-type-dsl": "Int"
           },
           "size": {
-            "type": "integer"
+            "type": "integer",
+            "x-res-type-dsl": "Int"
           }
         }
       },
@@ -3366,15 +3472,23 @@
         ],
         "properties": {
           "rows": {
-            "type": "string",
-            "description": "列表数据"
+            "type": "array",
+            "description": "列表数据",
+            "items": {
+              "type": "T"
+            },
+            "x-res-type-dsl": "[T!]!"
           },
           "total": {
             "type": "integer",
-            "description": "总条数"
+            "description": "总条数",
+            "x-res-type-dsl": "Int!"
           }
         },
-        "x-res-file": "00_common.res"
+        "x-res-file": "00_common.res",
+        "x-res-type-params": [
+          "T"
+        ]
       },
       "ListResArticle": {
         "type": "object",
@@ -3386,12 +3500,17 @@
         ],
         "properties": {
           "rows": {
+            "type": "array",
             "description": "列表数据",
-            "$ref": "#/components/schemas/Article"
+            "items": {
+              "$ref": "#/components/schemas/Article"
+            },
+            "x-res-type-dsl": "[Article!]!"
           },
           "total": {
             "type": "integer",
-            "description": "总条数"
+            "description": "总条数",
+            "x-res-type-dsl": "Int!"
           }
         },
         "x-res-file": "00_common.res"
@@ -3406,7 +3525,8 @@
         "properties": {
           "total": {
             "type": "integer",
-            "description": "总条数"
+            "description": "总条数",
+            "x-res-type-dsl": "Int!"
           }
         },
         "x-res-file": "00_common.res"
@@ -3416,10 +3536,12 @@
         "title": "LoginArgs",
         "properties": {
           "password": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String"
           },
           "username": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String"
           }
         }
       },
@@ -3434,13 +3556,16 @@
         ],
         "properties": {
           "address": {
-            "$ref": "#/components/schemas/AddressInput"
+            "$ref": "#/components/schemas/AddressInput",
+            "x-res-type-dsl": "AddressInput!"
           },
           "age": {
-            "type": "integer"
+            "type": "integer",
+            "x-res-type-dsl": "Int!"
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String!"
           }
         },
         "x-res-file": "04_content_type.res"
@@ -3456,16 +3581,22 @@
         ],
         "properties": {
           "list": {
-            "type": "string"
+            "type": "T",
+            "x-res-type-dsl": "T!"
           },
           "page": {
-            "type": "integer"
+            "type": "integer",
+            "x-res-type-dsl": "Int!"
           },
           "total": {
-            "type": "integer"
+            "type": "integer",
+            "x-res-type-dsl": "Int!"
           }
         },
-        "x-res-file": "05_status_wrap.res"
+        "x-res-file": "05_status_wrap.res",
+        "x-res-type-params": [
+          "T"
+        ]
       },
       "PageDataError": {
         "type": "object",
@@ -3477,10 +3608,12 @@
         ],
         "properties": {
           "page": {
-            "type": "integer"
+            "type": "integer",
+            "x-res-type-dsl": "Int!"
           },
           "total": {
-            "type": "integer"
+            "type": "integer",
+            "x-res-type-dsl": "Int!"
           }
         },
         "x-res-file": "05_status_wrap.res"
@@ -3488,7 +3621,7 @@
       "PageDataListProduct": {
         "type": "object",
         "title": "PageDataListProduct",
-        "description": "分页专用包装器 (单态化展开自 PageData\u003c[Product]\u003e)",
+        "description": "分页专用包装器 (单态化展开自 PageData\u003c[Product!]!\u003e)",
         "required": [
           "list",
           "total",
@@ -3496,13 +3629,19 @@
         ],
         "properties": {
           "list": {
-            "$ref": "#/components/schemas/Product"
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Product"
+            },
+            "x-res-type-dsl": "[Product!]!"
           },
           "page": {
-            "type": "integer"
+            "type": "integer",
+            "x-res-type-dsl": "Int!"
           },
           "total": {
-            "type": "integer"
+            "type": "integer",
+            "x-res-type-dsl": "Int!"
           }
         },
         "x-res-file": "05_status_wrap.res"
@@ -3519,19 +3658,26 @@
         ],
         "properties": {
           "list": {
-            "type": "string"
+            "type": "T",
+            "x-res-type-dsl": "T!"
           },
           "page": {
-            "type": "integer"
+            "type": "integer",
+            "x-res-type-dsl": "Int!"
           },
           "size": {
-            "type": "integer"
+            "type": "integer",
+            "x-res-type-dsl": "Int!"
           },
           "total": {
-            "type": "integer"
+            "type": "integer",
+            "x-res-type-dsl": "Int!"
           }
         },
-        "x-res-file": "01_wrapper.res"
+        "x-res-file": "01_wrapper.res",
+        "x-res-type-params": [
+          "T"
+        ]
       },
       "PatchStatusArgs": {
         "type": "object",
@@ -3541,7 +3687,8 @@
         ],
         "properties": {
           "status": {
-            "type": "integer"
+            "type": "integer",
+            "x-res-type-dsl": "Int!"
           }
         }
       },
@@ -3555,13 +3702,18 @@
         ],
         "properties": {
           "author": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String!"
           },
           "payload": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "ContentPayload",
+            "x-res-is-union": true,
+            "x-res-union-param": "type"
           },
           "type": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "UnionKind!"
           }
         },
         "x-res-file": "07_union.res"
@@ -3576,13 +3728,16 @@
         ],
         "properties": {
           "id": {
-            "type": "integer"
+            "type": "integer",
+            "x-res-type-dsl": "Int!"
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String!"
           },
           "price": {
-            "type": "number"
+            "type": "number",
+            "x-res-type-dsl": "Float!"
           }
         },
         "x-res-file": "05_status_wrap.res"
@@ -3592,10 +3747,12 @@
         "title": "QueryByRoleArgs",
         "properties": {
           "role": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "UserRole"
           },
           "status": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "RecordStatus"
           }
         }
       },
@@ -3604,16 +3761,20 @@
         "title": "QueryEventsInput",
         "properties": {
           "from_tm": {
-            "type": "integer"
+            "type": "integer",
+            "x-res-type-dsl": "Int"
           },
           "page": {
-            "type": "integer"
+            "type": "integer",
+            "x-res-type-dsl": "Int"
           },
           "size": {
-            "type": "integer"
+            "type": "integer",
+            "x-res-type-dsl": "Int"
           },
           "to_tm": {
-            "type": "integer"
+            "type": "integer",
+            "x-res-type-dsl": "Int"
           }
         },
         "x-res-file": "03_scalar.res"
@@ -3628,7 +3789,8 @@
           "raw_data": {
             "type": "string",
             "description": "【载荷解封字段】物理传输格式为字符串，内部补充明文结构契约: EnvLoginReq (Codec: json)\n普通非信封接口字段，使用 @payload 辅助说明内部明文结构",
-            "x-res-payload": "EnvLoginReq"
+            "x-res-payload": "EnvLoginReq",
+            "x-res-type-dsl": "String!"
           }
         },
         "x-res-file": "09_envelope.res"
@@ -3668,16 +3830,20 @@
         ],
         "properties": {
           "email": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String!"
           },
           "mobile": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String!"
           },
           "password": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String!"
           },
           "username": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String!"
           }
         },
         "x-res-file": "02_decorator_validator.res"
@@ -3691,10 +3857,12 @@
         ],
         "properties": {
           "summary": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String!"
           },
           "title": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String!"
           }
         },
         "x-res-file": "04_content_type.res"
@@ -3709,16 +3877,22 @@
         ],
         "properties": {
           "code": {
-            "type": "integer"
+            "type": "integer",
+            "x-res-type-dsl": "Int!"
           },
           "data": {
-            "type": "string"
+            "type": "T",
+            "x-res-type-dsl": "T"
           },
           "msg": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String!"
           }
         },
-        "x-res-file": "00_common.res"
+        "x-res-file": "00_common.res",
+        "x-res-type-params": [
+          "T"
+        ]
       },
       "ResDataError": {
         "type": "object",
@@ -3730,10 +3904,12 @@
         ],
         "properties": {
           "code": {
-            "type": "integer"
+            "type": "integer",
+            "x-res-type-dsl": "Int!"
           },
           "msg": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String!"
           }
         },
         "x-res-file": "00_common.res"
@@ -3748,10 +3924,12 @@
           "body": {
             "type": "string",
             "description": "【载荷解封字段】物理传输格式为字符串，内部补充明文结构契约: T (Codec: msgpack)\n指定 msgpack 编码契约",
-            "x-res-payload": "T"
+            "x-res-payload": "T",
+            "x-res-type-dsl": "String!"
           },
           "kid": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String"
           }
         },
         "x-res-file": "09_envelope.res"
@@ -3786,7 +3964,8 @@
         ],
         "properties": {
           "title": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String!"
           }
         }
       },
@@ -3800,10 +3979,12 @@
         ],
         "properties": {
           "end_time": {
-            "type": "integer"
+            "type": "integer",
+            "x-res-type-dsl": "Int!"
           },
           "start_time": {
-            "type": "integer"
+            "type": "integer",
+            "x-res-type-dsl": "Int!"
           }
         },
         "x-res-file": "02_decorator_validator.res"
@@ -3817,10 +3998,12 @@
         ],
         "properties": {
           "expires_at": {
-            "type": "integer"
+            "type": "integer",
+            "x-res-type-dsl": "Int!"
           },
           "token": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String!"
           }
         },
         "x-res-file": "02_decorator_validator.res"
@@ -3835,15 +4018,23 @@
         ],
         "properties": {
           "items": {
-            "type": "string",
-            "description": "顶层树节点列表"
+            "type": "array",
+            "description": "顶层树节点列表",
+            "items": {
+              "type": "T"
+            },
+            "x-res-type-dsl": "[T!]!"
           },
           "total": {
             "type": "integer",
-            "description": "树节点总数"
+            "description": "树节点总数",
+            "x-res-type-dsl": "Int!"
           }
         },
-        "x-res-file": "00_common.res"
+        "x-res-file": "00_common.res",
+        "x-res-type-params": [
+          "T"
+        ]
       },
       "TreeResCategoryTreeNode": {
         "type": "object",
@@ -3855,12 +4046,17 @@
         ],
         "properties": {
           "items": {
+            "type": "array",
             "description": "顶层树节点列表",
-            "$ref": "#/components/schemas/CategoryTreeNode"
+            "items": {
+              "$ref": "#/components/schemas/CategoryTreeNode"
+            },
+            "x-res-type-dsl": "[CategoryTreeNode!]!"
           },
           "total": {
             "type": "integer",
-            "description": "树节点总数"
+            "description": "树节点总数",
+            "x-res-type-dsl": "Int!"
           }
         },
         "x-res-file": "00_common.res"
@@ -3875,7 +4071,8 @@
         "properties": {
           "total": {
             "type": "integer",
-            "description": "树节点总数"
+            "description": "树节点总数",
+            "x-res-type-dsl": "Int!"
           }
         },
         "x-res-file": "00_common.res"
@@ -3889,10 +4086,12 @@
         ],
         "properties": {
           "content": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String!"
           },
           "title": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String!"
           }
         },
         "x-res-file": "07_union.res"
@@ -3928,13 +4127,16 @@
         ],
         "properties": {
           "duration": {
-            "type": "integer"
+            "type": "integer",
+            "x-res-type-dsl": "Int!"
           },
           "title": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String!"
           },
           "url": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String!"
           }
         },
         "x-res-file": "07_union.res"
@@ -3947,10 +4149,12 @@
         ],
         "properties": {
           "email": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String"
           },
           "id": {
-            "type": "integer"
+            "type": "integer",
+            "x-res-type-dsl": "Int!"
           }
         },
         "x-res-file": "02_decorator_validator.res"
@@ -3963,7 +4167,8 @@
         ],
         "properties": {
           "new_name": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String!"
           }
         }
       },
@@ -3979,10 +4184,12 @@
           "avatar": {
             "type": "string",
             "format": "binary",
-            "description": "仅允许 JPG/PNG，最大 2MB（2097152 字节）"
+            "description": "仅允许 JPG/PNG，最大 2MB（2097152 字节）",
+            "x-res-type-dsl": "File!"
           },
           "user_id": {
-            "type": "integer"
+            "type": "integer",
+            "x-res-type-dsl": "Int!"
           }
         },
         "x-res-file": "06_file.res"
@@ -3999,18 +4206,22 @@
           "cover": {
             "type": "string",
             "format": "binary",
-            "description": "可选封面图片"
+            "description": "可选封面图片",
+            "x-res-type-dsl": "File"
           },
           "description": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String"
           },
           "document": {
             "type": "string",
             "format": "binary",
-            "description": "仅允许 PDF，最大 10MB"
+            "description": "仅允许 PDF，最大 10MB",
+            "x-res-type-dsl": "File!"
           },
           "title": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String!"
           }
         },
         "x-res-file": "06_file.res"
@@ -4026,13 +4237,16 @@
         ],
         "properties": {
           "file_size": {
-            "type": "integer"
+            "type": "integer",
+            "x-res-type-dsl": "Int!"
           },
           "file_url": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String!"
           },
           "mime_type": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String!"
           }
         },
         "x-res-file": "06_file.res"
@@ -4048,13 +4262,16 @@
         ],
         "properties": {
           "email": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String!"
           },
           "id": {
-            "type": "integer"
+            "type": "integer",
+            "x-res-type-dsl": "Int!"
           },
           "username": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String!"
           }
         },
         "x-res-file": "02_decorator_validator.res"
@@ -4092,23 +4309,27 @@
         "title": "UserWithRole",
         "properties": {
           "created_at": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "SpecialTime"
           },
           "id": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "String"
           },
           "role": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "UserRole"
           },
           "status": {
-            "type": "string"
+            "type": "string",
+            "x-res-type-dsl": "RecordStatus"
           }
         },
         "x-res-file": "08_enum.res"
       }
     }
   },
-  "x-resgen-version": "v0.7.6",
+  "x-resgen-version": "v0.7.7",
   "x-resgen-package": "resolver",
   "x-resgen-validators": [
     {
@@ -4211,5 +4432,25 @@
       "baseType": "Int",
       "goType": "Timestamp"
     }
-  }
+  },
+  "x-resgen-unions": [
+    {
+      "name": "ContentPayload",
+      "paramName": "UnionKind",
+      "cases": [
+        {
+          "isDefault": false,
+          "key": "article",
+          "type": "UnionArticle",
+          "goType": "*UnionArticle"
+        },
+        {
+          "isDefault": false,
+          "key": "video",
+          "type": "UnionVideo",
+          "goType": "*UnionVideo"
+        }
+      ]
+    }
+  ]
 }

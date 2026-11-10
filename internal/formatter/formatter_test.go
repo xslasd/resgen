@@ -97,3 +97,52 @@ group /oper {
 		t.Errorf("Expected output to collapse single arg into single line: %s, got:\n%s", expected, output)
 	}
 }
+
+func TestFormatGenericMetaUnionParamAndAnonymousArg(t *testing.T) {
+	input := `module advanced
+
+enum Kind {
+    TEXT: "text"
+}
+
+union Payload(Kind) {
+    TEXT: String
+}
+
+input PostReq {
+    kind: Kind!
+    data: Payload(kind)!
+}
+
+group /api {
+    POST /seal [seal=CipherWrap<PostReq>] => SealedPost(req: PostReq!): String [seal=CipherWrap<String>]
+    POST /raw => RawUpload(File!)
+}
+`
+	schema, err := parser.ParseFileContent("advanced.res", input)
+	if err != nil {
+		t.Fatalf("Parse error: %v", err)
+	}
+
+	var buf bytes.Buffer
+	f := NewFormatter(4)
+	if err := f.Format(schema, &buf); err != nil {
+		t.Fatalf("Format error: %v", err)
+	}
+
+	output := buf.String()
+	if !strings.Contains(output, "data: Payload(kind)!") {
+		t.Errorf("Expected UnionParam 'Payload(kind)!' to be preserved, got:\n%s", output)
+	}
+	if !strings.Contains(output, "[seal=CipherWrap<PostReq>]") {
+		t.Errorf("Expected generic meta '[seal=CipherWrap<PostReq>]' to be preserved, got:\n%s", output)
+	}
+	if !strings.Contains(output, "POST /raw => RawUpload(File!)") {
+		t.Errorf("Expected anonymous arg 'RawUpload(File!)' without leading colon, got:\n%s", output)
+	}
+
+	if _, err := parser.ParseFileContent("advanced_formatted.res", output); err != nil {
+		t.Fatalf("Re-parse formatted output failed: %v\nOutput:\n%s", err, output)
+	}
+}
+

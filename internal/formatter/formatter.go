@@ -343,6 +343,9 @@ func (f *Formatter) formatArgDecl(arg parser.ArgDecl) string {
 	if len(dirs) > 0 {
 		dirsStr = " " + strings.Join(dirs, " ")
 	}
+	if arg.Name == "" {
+		return fmt.Sprintf("%s%s", f.formatTypeRef(arg.Type), dirsStr)
+	}
 	return fmt.Sprintf("%s: %s%s", arg.Name, f.formatTypeRef(arg.Type), dirsStr)
 }
 
@@ -351,6 +354,16 @@ func (f *Formatter) formatMetaEntry(entry parser.MetaEntry) string {
 }
 
 func (f *Formatter) formatMetaValue(val parser.MetaValue) string {
+	if val.Generic != nil {
+		if len(val.Generic.Args) == 0 {
+			return val.Generic.Name
+		}
+		var args []string
+		for _, arg := range val.Generic.Args {
+			args = append(args, f.formatTypeRef(arg))
+		}
+		return fmt.Sprintf("%s<%s>", val.Generic.Name, strings.Join(args, ", "))
+	}
 	if val.Str != nil {
 		if isValidIdent(*val.Str) {
 			return *val.Str
@@ -423,7 +436,8 @@ func (f *Formatter) formatValue(val *parser.Value) string {
 
 func (f *Formatter) formatTypeRef(t parser.TypeRef) string {
 	var sb strings.Builder
-	if t.IsArray {
+	depth := t.GetArrayDepth()
+	for i := 0; i < depth; i++ {
 		sb.WriteString("[")
 	}
 	sb.WriteString(t.Name)
@@ -436,11 +450,18 @@ func (f *Formatter) formatTypeRef(t parser.TypeRef) string {
 		sb.WriteString(strings.Join(args, ", "))
 		sb.WriteString(">")
 	}
+	if t.UnionParam != "" {
+		sb.WriteString("(")
+		sb.WriteString(strings.Trim(t.UnionParam, "()"))
+		sb.WriteString(")")
+	}
 	if t.ItemNotNull {
 		sb.WriteString("!")
 	}
-	if t.IsArray {
-		sb.WriteString("]")
+	if depth > 0 {
+		for i := 0; i < depth; i++ {
+			sb.WriteString("]")
+		}
 		if t.ArrNotNull {
 			sb.WriteString("!")
 		}

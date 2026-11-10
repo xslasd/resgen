@@ -57,11 +57,11 @@ func RunServer(version string) {
 	writeLog("RunServer started with version: %s", version)
 
 	handler := NewHandler(version)
-	s := server.NewServer(&handler, "resgen-lsp", false)
+	s := server.NewServer(handler, "resgen-lsp", false)
 	s.RunStdio()
 }
 
-func NewHandler(version string) protocol.Handler {
+func NewHandler(version string) *protocol.Handler {
 	handler := protocol.Handler{}
 
 	handler.Initialize = func(context *glsp.Context, params *protocol.InitializeParams) (any, error) {
@@ -345,7 +345,7 @@ func NewHandler(version string) protocol.Handler {
 		return items, nil
 	}
 
-	return handler
+	return &handler
 }
 
 func camelToSnake(s string) string {
@@ -458,15 +458,30 @@ func buildSymbolTable(currentFile string) map[string]SymbolInfo {
 
 	// 1. 扫描内存中的文件（如果在同一个目录下）
 	filesMu.RLock()
+	var currentContent string
+	var hasCurrent bool
 	for cachedURI, cachedContent := range files {
 		filePath := uriToPath(cachedURI)
-		if filepath.Dir(filePath) == dir {
+		if strings.EqualFold(filePath, currentFile) {
+			currentContent = cachedContent
+			hasCurrent = true
+			continue
+		}
+		if strings.EqualFold(filepath.Dir(filePath), dir) {
 			schema, err := parser.ParseFileContent(filePath, cachedContent)
 			if err == nil {
 				addSymbols(schema, filePath, symbols)
 			} else {
 				extractFallbackSymbols(cachedContent, filePath, symbols)
 			}
+		}
+	}
+	if hasCurrent {
+		schema, err := parser.ParseFileContent(currentFile, currentContent)
+		if err == nil {
+			addSymbols(schema, currentFile, symbols)
+		} else {
+			extractFallbackSymbols(currentContent, currentFile, symbols)
 		}
 	}
 	filesMu.RUnlock()
@@ -484,7 +499,7 @@ func buildSymbolTable(currentFile string) map[string]SymbolInfo {
 			isCached := false
 			filesMu.RLock()
 			for cachedURI := range files {
-				if uriToPath(cachedURI) == filePath {
+				if strings.EqualFold(uriToPath(cachedURI), filePath) {
 					isCached = true
 					break
 				}
@@ -543,11 +558,15 @@ func formatTypeRefStr(t parser.TypeRef) string {
 		}
 		res += "<" + strings.Join(args, ", ") + ">"
 	}
+	if t.UnionParam != "" {
+		res += "(" + strings.Trim(t.UnionParam, "()") + ")"
+	}
 	if t.ItemNotNull {
 		res += "!"
 	}
-	if t.IsArray {
-		res = "[" + res + "]"
+	depth := t.GetArrayDepth()
+	if depth > 0 {
+		res = strings.Repeat("[", depth) + res + strings.Repeat("]", depth)
 		if t.ArrNotNull {
 			res += "!"
 		}
@@ -600,9 +619,9 @@ func addSymbols(schema *parser.Schema, filePath string, symbols map[string]Symbo
 			}
 		}
 		if decl.Decorator != nil {
-			kw := "decorator"
+			kw := "validator"
 			if decl.Decorator.IsDec {
-				kw = "validator"
+				kw = "decorator"
 			}
 			detail := fmt.Sprintf("%s %s(...)", kw, decl.Decorator.Name)
 			symbols[decl.Decorator.Name] = SymbolInfo{
@@ -834,7 +853,7 @@ func publishDiagnostics(context *glsp.Context, uri, content string) {
 
 	if err != nil {
 		errStr := err.Error()
-		re := regexp.MustCompile(`^.*?:(\d+):(\d+):\s*(.*)`)
+		re := regexp.MustCompile(`(?s)^[^\n]*?:(\d+):(\d+):\s*(.*)`)
 		matches := re.FindStringSubmatch(errStr)
 
 		var line, col uint32

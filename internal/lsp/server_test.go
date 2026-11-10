@@ -422,3 +422,24 @@ type Order {
 	}
 }
 
+func TestDecoratorAndValidatorSymbols(t *testing.T) {
+	content := `module TestMod
+decorator @auth(role: String)
+validator min(val: Int)
+`
+	schema, err := parser.ParseFileContent("dec_val.res", content)
+	if err != nil {
+		t.Fatalf("Parse failed: %v", err)
+	}
+	symbols := make(map[string]SymbolInfo)
+	addSymbols(schema, "dec_val.res", symbols)
+
+	if authSym, ok := symbols["auth"]; !ok || !strings.HasPrefix(authSym.Detail, "decorator auth(") {
+		t.Errorf("Expected 'decorator auth(...)', got: %+v", authSym)
+	}
+	if minSym, ok := symbols["min"]; !ok || !strings.HasPrefix(minSym.Detail, "validator min(") {
+		t.Errorf("Expected 'validator min(...)', got: %+v", minSym)
+	}
+}
+
+

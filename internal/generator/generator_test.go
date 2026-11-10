@@ -1284,3 +1284,81 @@ group /import {
 
 
 
+func TestEnumInIsolationModeAndUnionOpenAPIDocs(t *testing.T) {
+	schemaContent := `
+module UnionEnumMod
+
+enum ContentKind {
+	TEXT: "text"
+	IMAGE: "image"
+}
+
+type TextBlock {
+	body: String!
+}
+
+type ImageBlock {
+	url: String!
+}
+
+union BlockPayload(ContentKind) {
+	TEXT: TextBlock
+	IMAGE: ImageBlock
+}
+
+input CreateBlockReq {
+	kind: ContentKind!
+	payload: BlockPayload(kind)!
+}
+
+group /blocks {
+	POST / => CreateBlock(req: CreateBlockReq!): String!
+}
+`
+	schema, err := parser.ParseFileContent("union_enum.res", schemaContent)
+	if err != nil {
+		t.Fatalf("ParseFileContent failed: %v", err)
+	}
+
+	conf := &config.Config{
+		Generator: config.GeneratorConfig{
+			Package:       "unionenum",
+			EnableApiDocs: true,
+			ScalarStyle:   "isolation",
+		},
+	}
+
+	tmpDir, err := os.MkdirTemp("", "resgen-union-enum-isolation-*")
+	if err != nil {
+		t.Fatalf("failed to create temp dir: %v", err)
+	}
+	defer os.RemoveAll(tmpDir)
+
+	if err := Generate(schema, tmpDir, conf); err != nil {
+		t.Fatalf("Generate failed: %v", err)
+	}
+
+	modBytes, err := os.ReadFile(filepath.Join(tmpDir, "unionenummod.gen.go"))
+	if err != nil {
+		t.Fatalf("failed to read unionenummod.gen.go: %v", err)
+	}
+	modCode := string(modBytes)
+
+	// Enum 不应在 isolation 模式下被误认为 Scalar 生成不存在的 ToValue/FromValue 调用
+	if strings.Contains(modCode, ".ToValue(") || strings.Contains(modCode, ".FromValue(") {
+		t.Errorf("Enum should not generate ToValue/FromValue in isolation mode, got:\n%s", modCode)
+	}
+
+	// OpenAPI api.json 应包含 x-resgen-unions 和 x-res-is-union
+	apiJsonBytes, err := os.ReadFile(filepath.Join(tmpDir, "docs", "api.json"))
+	if err != nil {
+		t.Fatalf("failed to read api.json: %v", err)
+	}
+	apiJson := string(apiJsonBytes)
+	if !strings.Contains(apiJson, `"x-resgen-unions"`) {
+		t.Errorf("expected api.json to contain 'x-resgen-unions', got:\n%s", apiJson)
+	}
+	if !strings.Contains(apiJson, `"x-res-is-union": true`) {
+		t.Errorf("expected api.json to contain '\"x-res-is-union\": true', got:\n%s", apiJson)
+	}
+}

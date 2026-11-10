@@ -472,12 +472,11 @@ var (
 
 // ParseFile 读取给定的 resgen 源文件并转换为 AST 树
 func ParseFile(filename string) (*Schema, error) {
-	file, err := os.Open(filename)
+	bytes, err := os.ReadFile(filename)
 	if err != nil {
 		return nil, err
 	}
-	defer file.Close()
-	return Parser.Parse(filename, file)
+	return ParseFileContent(filename, string(bytes))
 }
 
 // ParseFileContent 从内存中的字符串内容解析 Schema，并且把注释关联上去
@@ -488,7 +487,7 @@ func ParseFileContent(filename, content string) (*Schema, error) {
 	}
 	schema, err := Parser.ParseString(filename, content)
 	if err != nil {
-		return nil, err
+		return nil, enhanceParseError(filename, content, err)
 	}
 	attachCommentsToSchema(schema, comments, codeLines)
 	return schema, nil

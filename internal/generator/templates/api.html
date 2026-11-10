@@ -95,6 +95,25 @@
     </main>
 
     <script>
+        function resolveSchemaType(s) {
+            if (!s) return 'String';
+            if (s['x-res-type-dsl']) {
+                return s['x-res-type-dsl'];
+            }
+            if (s['$ref']) {
+                return s['$ref'].replace('#/components/schemas/', '');
+            }
+            if (s.type === 'array' && s.items) {
+                return `[${resolveSchemaType(s.items)}]`;
+            }
+            if (s.format === 'binary') return 'File';
+            if (s.format === 'date-time') return 'Time';
+            if (s.type === 'integer') return 'Int';
+            if (['string', 'number', 'boolean', 'object'].includes((s.type || '').toLowerCase())) {
+                return s.type.charAt(0).toUpperCase() + s.type.slice(1);
+            }
+            return s.type || 'String';
+        }
         function normalizeApiData(raw) {
             if (!raw) return raw;
             if (raw.modules && raw.modules.length > 0) return raw;
@@ -108,7 +127,7 @@
                 modules: [],
                 models: [],
                 enums: [],
-                unions: []
+                unions: raw['x-resgen-unions'] || raw.unions || []
             };
 
             if (raw.components && raw.components.schemas) {
@@ -131,15 +150,7 @@
                                 const validators = [];
                                 if (isReq) validators.push({ name: 'Required' });
 
-                                let propType = 'String';
-                                if (prop['$ref']) {
-                                    propType = prop['$ref'].replace('#/components/schemas/', '');
-                                } else if (prop.type === 'array' && prop.items) {
-                                    const itemType = prop.items['$ref'] ? prop.items['$ref'].replace('#/components/schemas/', '') : (prop.items.type || 'Any');
-                                    propType = `[]${itemType}`;
-                                } else if (prop.type) {
-                                    propType = prop.type === 'integer' ? 'Int' : (prop.type.charAt(0).toUpperCase() + prop.type.slice(1));
-                                }
+                                const propType = resolveSchemaType(prop);
 
                                 fields.push({
                                     name: propName,
@@ -148,7 +159,9 @@
                                     doc: prop.description || '',
                                     validators: validators,
                                     isPayload: !!prop['x-res-payload'],
-                                    payloadArg: prop['x-res-payload'] || ''
+                                    payloadArg: prop['x-res-payload'] || '',
+                                    isUnion: !!prop['x-res-is-union'],
+                                    unionParamExp: prop['x-res-union-param'] || ''
                                 });
                             });
                         }
@@ -156,6 +169,7 @@
                             name: schemaName,
                             doc: schema.description || '',
                             sourceFile: schema['x-res-file'] || '',
+                            typeParams: schema['x-res-type-params'] || [],
                             fields: fields
                         });
                     }
@@ -186,11 +200,7 @@
                         const args = [];
                         if (op.parameters) {
                             op.parameters.forEach(p => {
-                                let argType = 'String';
-                                if (p.schema) {
-                                    if (p.schema['$ref']) argType = p.schema['$ref'].replace('#/components/schemas/', '');
-                                    else if (p.schema.type) argType = p.schema.type === 'integer' ? 'Int' : (p.schema.type.charAt(0).toUpperCase() + p.schema.type.slice(1));
-                                }
+                                const argType = p['x-res-type-dsl'] || resolveSchemaType(p.schema);
                                 const validators = [];
                                 if (p.required) validators.push({ name: 'Required' });
                                 args.push({
@@ -293,8 +303,45 @@
             renderDashboardStats();
             
             document.getElementById('api-search').addEventListener('input', (e) => {
+                if (e.target.value.trim() && currentView !== 'apis') {
+                    currentView = 'apis';
+                }
                 renderSidebar(e.target.value);
             });
+        }
+
+        function showWelcomeView() {
+            currentView = 'apis';
+            activeEndpointId = null;
+            const view = document.getElementById('content-view');
+            view.innerHTML = `
+                <div class="h-full flex flex-col items-center justify-center text-slate-500 py-32 animate-in">
+                    <div class="w-24 h-24 rounded-3xl bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center mb-8 border border-white/5 shadow-2xl">
+                        <svg class="w-12 h-12 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+                    </div>
+                    <div class="text-center space-y-4">
+                        <h2 class="text-2xl font-bold text-white tracking-tight">API Documentation</h2>
+                        <p class="text-slate-400 max-w-md">Select an endpoint from the sidebar to explore parameters, response schemas, and code examples.</p>
+                        <div class="pt-8 flex items-center justify-center gap-6" id="dashboard-stats">
+                            <div class="text-center">
+                                <div class="text-sm font-bold text-primary" id="stat-modules">-</div>
+                                <div class="text-[10px] uppercase tracking-widest text-slate-600">Modules</div>
+                            </div>
+                            <div class="w-px h-8 bg-slate-800"></div>
+                            <div class="text-center">
+                                <div class="text-sm font-bold text-primary" id="stat-endpoints">-</div>
+                                <div class="text-[10px] uppercase tracking-widest text-slate-600">Endpoints</div>
+                            </div>
+                            <div class="w-px h-8 bg-slate-800"></div>
+                            <div class="text-center">
+                                <div class="text-sm font-bold text-primary" id="stat-models">-</div>
+                                <div class="text-[10px] uppercase tracking-widest text-slate-600">Models</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            renderDashboardStats();
         }
 
         function renderDashboardStats() {
@@ -356,7 +403,7 @@
             nav.appendChild(createMenuItem('apis', 'API All',
                 `<svg class="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>`,
                 'indigo',
-                () => { if (!activeEndpointId || activeEndpointId === 'validators' || activeEndpointId === 'enums') activeEndpointId = null; }
+                showWelcomeView
             ));
 
             if (currentView !== 'apis') return;
@@ -365,7 +412,7 @@
             const apiHeader = document.createElement('div');
             apiHeader.className = 'mt-8 mb-3 px-2 flex items-center justify-between border-t border-slate-800/30 pt-6';
             apiHeader.innerHTML = `
-                <span class="text-[10px] font-bold text-slate-500 uppercase tracking-widest">多配方功能</span>
+                <span class="text-[10px] font-bold text-slate-500 uppercase tracking-widest">API Modules</span>
                 <div class="flex gap-3">
                    <button onclick="expandAll()" class="text-[9px] text-slate-500 hover:text-primary transition-colors">展开</button>
                    <button onclick="collapseAll()" class="text-[9px] text-slate-500 hover:text-primary transition-colors">折叠</button>
@@ -579,10 +626,10 @@
                         <div class="flex flex-col gap-1 w-full">
                             <span class="text-[10px] text-slate-500 font-bold uppercase tracking-widest">Base Invocation URL</span>
                             <div class="flex items-center gap-2 text-xl overflow-hidden">
-                                <span class="font-mono text-primary truncate">${apiData.info.baseUrl || 'http://localhost:8080'}${ep.fullPath}</span>
+                                <span class="font-mono text-primary truncate">${(apiData.servers && apiData.servers[0]) ? apiData.servers[0].url : (apiData.info.baseUrl || 'http://localhost:8080')}${ep.fullPath}</span>
                             </div>
                         </div>
-                        <button onclick="copyToClipboard('${apiData.info.baseUrl || ''}${ep.fullPath}')" class="w-full md:w-auto px-6 py-2.5 rounded-xl bg-white/5 hover:bg-primary hover:text-white text-xs font-bold text-slate-300 transition-all border border-white/5 flex items-center justify-center gap-2 shadow-lg active:scale-95">
+                        <button onclick="copyToClipboard('${(apiData.servers && apiData.servers[0]) ? apiData.servers[0].url : (apiData.info.baseUrl || '')}${ep.fullPath}')" class="w-full md:w-auto px-6 py-2.5 rounded-xl bg-white/5 hover:bg-primary hover:text-white text-xs font-bold text-slate-300 transition-all border border-white/5 flex items-center justify-center gap-2 shadow-lg active:scale-95">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
                             Copy Endpoint
                         </button>
@@ -641,9 +688,17 @@
                         Response
                     </h3>
                     <div class="glass rounded-2xl p-8 space-y-8 shadow-xl">
-                        <div class="flex items-center justify-between">
-                            <span class="px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 text-xs font-black uppercase tracking-widest border border-emerald-500/20">${ep.successStatus || 200} Status</span>
-                            <span class="text-[10px] text-slate-600 font-mono">${ep.responseContentType || 'application/json'}</span>
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex items-center gap-3">
+                                <span class="px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 text-xs font-black uppercase tracking-widest border border-emerald-500/20">${ep.successStatus || 200} Status</span>
+                                <span class="text-[10px] text-slate-500 font-mono bg-slate-900/80 px-2 py-0.5 rounded border border-white/5">${ep.responseContentType || 'application/json'}</span>
+                            </div>
+                            ${ep.returnTypeDSL || ep.returnType ? `
+                                <div class="flex items-center gap-2">
+                                    <span class="text-[10px] text-slate-500 uppercase tracking-widest font-semibold">Type:</span>
+                                    <span class="px-2.5 py-0.5 rounded bg-slate-900 border border-emerald-500/30 text-emerald-300 font-mono text-xs font-bold">${ep.returnTypeDSL || ep.returnType}</span>
+                                </div>
+                            ` : ''}
                         </div>
                          <div id="resp-section" class="hidden space-y-4">
                             <p class="text-xs text-slate-500 font-bold uppercase tracking-widest">Structure Fields</p>
@@ -739,28 +794,37 @@
                         }, 0, false, '', discMap ? discMap[f.name] : null, discMap ? discMap['__field_' + f.name] : null, new Set(), reqCT, { payloadPlainType: ep.innerInputName });
                     });
                 }
-            } else if (!ep.isArgsWrapped && ep.inputName) {
-                const model = apiData.models && apiData.models.find(m => m.name === ep.inputName);
-                if (model) {
-                    const defaultSource = (ep.args && ep.args[0]) ? ep.args[0].source : 'Body';
+            } else {
+                const inputModel = (!ep.isArgsWrapped && ep.inputName) 
+                    ? (apiData.models && apiData.models.find(m => m.name === ep.inputName)) 
+                    : null;
+
+                if (inputModel) {
+                    if (ep.args) {
+                        ep.args.forEach(arg => {
+                            if (arg.source && arg.source.toLowerCase() !== 'body') {
+                                rows += renderRow(arg, 0, false, '', null, null, new Set(), reqCT);
+                            }
+                        });
+                    }
                     let discMap = {};
-                    try { discMap = getDiscriminatorMap(model); } catch(e) {}
-                    model.fields.forEach(f => {
+                    try { discMap = getDiscriminatorMap(inputModel); } catch(e) {}
+                    inputModel.fields.forEach(f => {
                         rows += renderRow({
                             name: getFieldName(f, reqCT),
                             type: f.type,
-                            source: defaultSource,
+                            source: 'Body',
                             validators: f.validators,
                             doc: f.doc,
                             isUnion: f.isUnion,
                             unionParamExp: f.unionParamExp
                         }, 0, false, '', discMap ? discMap[f.name] : null, discMap ? discMap['__field_' + f.name] : null, new Set(), reqCT);
                     });
+                } else if (ep.args && ep.args.length > 0) {
+                    ep.args.forEach(arg => {
+                        rows += renderRow(arg, 0, false, '', null, null, new Set(), reqCT);
+                    });
                 }
-            } else if (ep.args) {
-                ep.args.forEach(arg => {
-                    rows += renderRow(arg, 0, false, '', null, null, new Set(), reqCT);
-                });
             }
 
             tbody.innerHTML = rows || '<tr><td colspan="5" class="p-8 text-center text-slate-600 italic">No parameters required</td></tr>';
@@ -837,9 +901,14 @@
                             <table class="w-full text-left text-xs">
                                 <tbody class="divide-y divide-white/5">
                                     ${(() => {
-                                        const respBaseType = (ep.outSealChain && ep.outSealChain.length > 0) ? ep.outSealChain[0] : typeInfo.base;
+                                        const rawReturnType = ep.returnTypeDSL || ep.returnType || '';
+                                        if (!rawReturnType || rawReturnType === 'void') {
+                                            return `<tr><td colspan="3" class="p-8 text-center text-slate-500 italic">No response body (204 No Content / Void)</td></tr>`;
+                                        }
+                                        const isArrayReturn = rawReturnType.startsWith('[]') || (rawReturnType.startsWith('[') && rawReturnType.includes(']'));
+                                        const respBaseType = (ep.outSealChain && ep.outSealChain.length > 0) ? ep.outSealChain[0] : (isArrayReturn ? rawReturnType : typeInfo.base);
                                         const respPayloadPlain = (ep.outSealChain && ep.outSealChain.length > 0) ? (ep.outPayloadDSL || ep.innerReturnType || '') : '';
-                                        return renderTypeStructure(respBaseType, typeInfo, ep.responseContentType || 'application/json', respPayloadPlain);
+                                        return renderTypeStructure(respBaseType, typeInfo, ep.responseContentType || 'application/json', respPayloadPlain, isArrayReturn ? rawReturnType : '');
                                     })()}
                                 </tbody>
                             </table>
@@ -865,12 +934,24 @@
             return rawType.replace(/^\*/, '').replace(/\*\[\]/g, '[]').replace(/\[\*([a-zA-Z0-9_]+)\]/g, '[$1]');
         }
 
-        function renderTypeStructure(baseType, typeInfo, ctype = '', payloadPlainType = '') {
+        function renderTypeStructure(baseType, typeInfo, ctype = '', payloadPlainType = '', fullTypeHint = '') {
             const cleanBase = baseType ? baseType.replace(/[*[\]!]/g, '') : '';
             const model = apiData.models && apiData.models.find(m => m.name === cleanBase);
             const union = apiData.unions && apiData.unions.find(u => u.name === cleanBase);
             if (model) {
                 let rows = '';
+                if (fullTypeHint && (fullTypeHint.startsWith('[]') || fullTypeHint.startsWith('['))) {
+                    rows += `
+                        <tr class="bg-indigo-500/5 border-b border-indigo-500/20">
+                            <td class="p-3 font-bold text-indigo-300 flex items-center gap-2">
+                                <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-semibold">Array</span>
+                                <span>[root]</span>
+                            </td>
+                            <td class="p-3 font-mono text-xs text-secondary/90 font-bold">${fullTypeHint}</td>
+                            <td class="p-3 text-xs text-indigo-300/80 italic">Top-level array of ${model.name} items</td>
+                        </tr>
+                    `;
+                }
                 let discMap = {};
                 try { discMap = getDiscriminatorMap(model); } catch(e) {}
                 const visited = new Set([cleanBase]);
@@ -878,9 +959,9 @@
                     let displayType = f.type;
                     if (typeInfo && model.typeParams && model.typeParams.length > 0) {
                         model.typeParams.forEach((param, idx) => {
-                            const cleanFieldType = f.type.replace(/[*\[\]]/g, '');
+                            const cleanFieldType = f.type.replace(/[*\[\]!]/g, '');
                             if (cleanFieldType === param && typeInfo.args[idx]) {
-                                displayType = f.type.replace(param, typeInfo.args[idx]);
+                                displayType = f.type.replace(new RegExp(`\\b${param}\\b`, 'g'), typeInfo.args[idx]);
                             }
                         });
                     }
@@ -897,13 +978,13 @@
             } else if (union) {
                 return renderRow({
                     name: '-',
-                    type: baseType,
+                    type: fullTypeHint || baseType,
                     doc: 'Union type'
                 }, 0, true, '', null, null, new Set(), ctype);
             } else {
                 return renderRow({
                     name: '-',
-                    type: baseType || 'Any',
+                    type: fullTypeHint || baseType || 'Any',
                     doc: 'Direct return'
                 }, 0, true, '', null, null, new Set(), ctype);
             }
@@ -958,6 +1039,17 @@
                 return firstVal !== undefined ? firstVal : enm.cases[0].name;
             }
 
+            const cleanArrayCheck = typeStr.replace(/!+$/, '');
+            if (typeStr.includes('[]') || (cleanArrayCheck.startsWith('[') && cleanArrayCheck.endsWith(']'))) {
+                let itemType = typeStr.replace(/\[\]/g, '');
+                if (itemType.endsWith('!')) itemType = itemType.slice(0, -1);
+                if (itemType.startsWith('[') && itemType.endsWith(']')) {
+                    itemType = itemType.slice(1, -1);
+                }
+                itemType = itemType.replace(/!+$/, '');
+                return [generateMockValue(itemType, fieldName)];
+            }
+
             const model = apiData.models && apiData.models.find(m => m.name === cleanType);
             if (model) {
                 const obj = {};
@@ -977,11 +1069,6 @@
                     }
                 });
                 return obj;
-            }
-
-            if (typeStr.includes('[]')) {
-                const itemType = typeStr.replace('[]', '');
-                return [generateMockValue(itemType, fieldName)];
             }
 
             const t = cleanType.toLowerCase();
@@ -1027,23 +1114,24 @@
 
             const queryParams = [];
             const reqCT = ep.contentType || 'json';
-            if (!ep.isArgsWrapped && ep.inputName) {
-                const model = apiData.models && apiData.models.find(m => m.name === ep.inputName);
-                if (model) {
-                    const source = (ep.args && ep.args[0]) ? ep.args[0].source : 'Body';
-                    if (source === 'Query') {
-                        model.fields.forEach(f => {
-                            const fn = getFieldName(f, reqCT);
-                            const val = generateMockValue(f.type, fn);
-                            queryParams.push(`${fn}=${encodeURIComponent(val)}`);
-                        });
-                    }
+            const inputModel = (!ep.isArgsWrapped && ep.inputName) ? (apiData.models && apiData.models.find(m => m.name === ep.inputName)) : null;
+            if (inputModel) {
+                const source = (ep.args && ep.args[0]) ? ep.args[0].source : 'Body';
+                if (source === 'Query') {
+                    inputModel.fields.forEach(f => {
+                        const fn = getFieldName(f, reqCT);
+                        const val = generateMockValue(f.type, fn);
+                        queryParams.push(`${fn}=${encodeURIComponent(val)}`);
+                    });
                 }
-            } else if (ep.args) {
+            }
+            if (ep.args) {
                 ep.args.forEach(arg => {
                     if (arg.source && arg.source.toLowerCase() === 'query') {
-                        const val = generateMockValue(arg.type, arg.name);
-                        queryParams.push(`${arg.name}=${encodeURIComponent(val)}`);
+                        if (!queryParams.some(q => q.startsWith(`${arg.name}=`))) {
+                            const val = generateMockValue(arg.type, arg.name);
+                            queryParams.push(`${arg.name}=${encodeURIComponent(val)}`);
+                        }
                     }
                 });
             }
@@ -1176,7 +1264,8 @@
                 </div>`;
             }
 
-            const cleanType = formattedType.split('(')[0].replace(/[*[\]!]/g, '');
+            const typeInfoForClean = parseType(formattedType.split('(')[0]);
+            const cleanType = typeInfoForClean.base;
             const isSelfRef = visitedModels && visitedModels.has(cleanType);
             const model = apiData.models && apiData.models.find(m => m.name === cleanType);
             const union = apiData.unions && apiData.unions.find(u => u.name === cleanType);
@@ -1209,11 +1298,13 @@
 
             let typeCellContent = displayType;
             if (enm) {
-                typeCellContent = enumHtml;
+                typeCellContent = `<div><span class="font-bold text-slate-200">${displayType}</span>${enumHtml}</div>`;
             } else if (union && selectorHtml) {
-                typeCellContent = selectorHtml;
+                typeCellContent = `<div><span class="font-bold text-slate-200">${displayType}</span>${selectorHtml}</div>`;
             } else if (isSelfRef) {
                 typeCellContent = `<span class="flex items-center gap-1.5 flex-wrap"><span>${displayType}</span><span class="text-[9px] font-mono font-semibold text-cyan-400/90 bg-cyan-500/10 border border-cyan-500/20 px-1.5 py-0.5 rounded tracking-wide">Self-ref Tree Node</span></span>`;
+            } else if (cleanType === 'File') {
+                typeCellContent = `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/20 text-amber-300 font-mono text-xs font-semibold"><svg class="w-3 h-3 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>${displayType}</span>`;
             }
 
             let docHtml = arg.doc || '';
@@ -1310,12 +1401,22 @@
                 });
             } else if (model && (depth < 6)) { 
                 const subDiscMap = getDiscriminatorMap(model);
+                const currentTypeInfo = parseType(arg.type);
                 model.fields.forEach(f => {
+                    let subFieldType = f.type;
+                    if (currentTypeInfo && model.typeParams && model.typeParams.length > 0) {
+                        model.typeParams.forEach((param, idx) => {
+                            const cleanFieldType = f.type.replace(/[*\[\]!]/g, '');
+                            if (cleanFieldType === param && currentTypeInfo.args[idx]) {
+                                subFieldType = f.type.replace(new RegExp(`\\b${param}\\b`, 'g'), currentTypeInfo.args[idx]);
+                            }
+                        });
+                    }
                     const subDiscInfo = subDiscMap[f.name];
                     const subUnionFieldInfo = subDiscMap['__field_' + f.name];
                     row += renderRow({
                         name: getFieldName(f, ctype),
-                        type: f.type,
+                        type: subFieldType,
                         source: arg.source || 'Body',
                         validators: f.validators,
                         doc: f.doc,
@@ -1343,13 +1444,35 @@
         }
 
         function copyToClipboard(text) {
-            navigator.clipboard.writeText(text).then(() => {
+            const doToast = () => {
                 const toast = document.createElement('div');
                 toast.className = 'fixed bottom-8 right-8 bg-indigo-600 text-white px-6 py-3 rounded-2xl shadow-2xl animate-in z-50 font-bold flex items-center gap-3';
                 toast.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg> Copied to clipboard!`;
                 document.body.appendChild(toast);
                 setTimeout(() => toast.remove(), 2000);
-            });
+            };
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(doToast).catch(() => {
+                    fallbackCopy(text, doToast);
+                });
+            } else {
+                fallbackCopy(text, doToast);
+            }
+        }
+
+        function fallbackCopy(text, cb) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                cb();
+            } catch(e) {}
+            document.body.removeChild(ta);
         }
 
         window.onload = init;
