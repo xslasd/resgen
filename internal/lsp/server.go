@@ -65,7 +65,9 @@ func NewHandler(version string) *protocol.Handler {
 	handler := protocol.Handler{}
 
 	handler.Initialize = func(context *glsp.Context, params *protocol.InitializeParams) (any, error) {
-		writeLog("Initialize called. Client name: %s", params.ClientInfo.Name)
+		if params.ClientInfo != nil {
+			writeLog("Initialize called. Client name: %s", params.ClientInfo.Name)
+		}
 		capabilities := handler.CreateServerCapabilities()
 		capabilities.DocumentFormattingProvider = true
 		capabilities.DefinitionProvider = true

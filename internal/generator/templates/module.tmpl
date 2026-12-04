@@ -859,10 +859,7 @@ func (e *{{$.Module.Name}}Executor[T, C]) bind{{.Name}}(request C, info MethodIn
 	{{- end}}
 	{{- end}}
 	{{- else}}
-	{{- $inputModel := (index .Args 0).RefModel}}
-	{{- if $inputModel}}
-	{{- range $inputModel.Fields}}
-	{{- if ne .Source "Body"}}
+	{{- range .BoundModelFields}}
 	{{- $extractFunc := "GetQuery" -}}
 	{{- if eq .Source "Path"}}{{$extractFunc = "GetPath"}}{{end}}
 	{{- if eq .Source "Header"}}{{$extractFunc = "GetHeader"}}{{end}}
@@ -887,36 +884,6 @@ func (e *{{$.Module.Name}}Executor[T, C]) bind{{.Name}}(request C, info MethodIn
 	if val := request.{{$extractFunc}}("{{.JSONName}}"); val != "" {
 		{{ParseParam (printf "input.%s" .Name) "val" .GoType}}
 	}
-	{{- end}}
-	{{- end}}
-	{{- end}}
-	{{- if eq .Method "GET"}}
-	{{- range $inputModel.Fields}}
-	{{- if eq .Source "Body"}}
-	{{- if or .IsScalar .IsEnum}}
-	if val := request.GetQuery("{{.JSONName}}"); val != "" {
-		var tmp {{.ScalarModel}}
-		if err := tmp.FromParam(request.Native(), val); err != nil {
-			{{- if .IsEnum}}
-			return e.v.EnumError(request.Native(), "{{.JSONName}}", "{{.ScalarModel}}", val)
-			{{- else}}
-			return err
-			{{- end}}
-		}
-		{{- if HasPrefix .GoType "*" }}
-		targetVal := {{slice .GoType 1}}(tmp)
-		input.{{.Name}} = &targetVal
-		{{- else}}
-		input.{{.Name}} = {{.GoType}}(tmp)
-		{{- end}}
-	}
-	{{- else}}
-	if val := request.GetQuery("{{.JSONName}}"); val != "" {
-		{{ParseParam (printf "input.%s" .Name) "val" .GoType}}
-	}
-	{{- end}}
-	{{- end}}
-	{{- end}}
 	{{- end}}
 	{{- end}}
 	{{- end}}

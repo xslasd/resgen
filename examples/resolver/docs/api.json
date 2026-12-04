@@ -1504,13 +1504,40 @@
         "operationId": "ListEvents",
         "parameters": [
           {
-            "name": "input",
+            "name": "from_tm",
             "in": "query",
             "required": false,
             "schema": {
-              "$ref": "#/components/schemas/QueryEventsInput"
+              "type": "integer"
             },
-            "x-res-type-dsl": "QueryEventsInput"
+            "x-res-type-dsl": "IntTime"
+          },
+          {
+            "name": "to_tm",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "x-res-type-dsl": "IntTime"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "x-res-type-dsl": "Int"
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "x-res-type-dsl": "Int"
           }
         ],
         "responses": {
@@ -2337,14 +2364,7 @@
         ],
         "responses": {
           "204": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
+            "description": "Success"
           }
         },
         "x-res-file": "05_status_wrap.res",
@@ -4329,7 +4349,7 @@
       }
     }
   },
-  "x-resgen-version": "v0.7.7",
+  "x-resgen-version": "v0.7.8",
   "x-resgen-package": "resolver",
   "x-resgen-validators": [
     {

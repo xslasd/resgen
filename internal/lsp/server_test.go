@@ -8,6 +8,13 @@ import (
 	protocol "github.com/tliron/glsp/protocol_3_16"
 )
 
+func TestInitializeWithoutClientInfo(t *testing.T) {
+	result, err := NewHandler("test").Initialize(nil, &protocol.InitializeParams{})
+	if err != nil || result == nil {
+		t.Fatalf("Initialize() = %v, %v", result, err)
+	}
+}
+
 func TestDefinitionAndFormatting(t *testing.T) {
 	// 模拟当前打开的文件
 	uri := "file:///d:/test_workspace/user.res"

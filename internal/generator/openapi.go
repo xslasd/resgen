@@ -288,7 +288,17 @@ func ConvertToOpenAPI3(ctx *DataContext) *OpenAPIDocument {
 				// Build Parameters
 				isSealedInput := len(ep.InSealChain) > 0 && ep.InEnvelopeModel != nil
 
-				for _, arg := range ep.Args {
+				parameters := ep.Args
+				if !ep.IsArgsWrapped && len(ep.Args) == 1 && ep.Args[0].RefModel != nil {
+					parameters = nil
+					for _, field := range ep.BoundModelFields() {
+						parameters = append(parameters, ArgumentInfo{
+							Name: field.JSONName, Source: field.Source, Doc: field.Doc,
+							Type: field.OriginalType, Validators: field.Validators,
+						})
+					}
+				}
+				for _, arg := range parameters {
 					inType := strings.ToLower(arg.Source)
 					if inType == "body" || inType == "form" {
 						continue // Handled in requestBody
@@ -403,6 +413,9 @@ func ConvertToOpenAPI3(ctx *DataContext) *OpenAPIDocument {
 							Ref: "#/components/schemas/" + ep.ReturnTypeBase,
 						},
 					}
+				}
+				if statusStr == "204" {
+					successResp.Content = nil
 				}
 				op.Responses[statusStr] = successResp
 

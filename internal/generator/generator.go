@@ -19,7 +19,7 @@ import (
 	"golang.org/x/tools/imports"
 )
 
-const Version = "v0.7.7"
+const Version = "v0.7.8"
 
 //go:embed templates/engine.tmpl
 var engineTmpl string
@@ -610,6 +610,26 @@ type ArgumentInfo struct {
 	Validators     []MetaInfo `json:"validators,omitempty"`
 	ItemValidators []MetaInfo `json:"itemValidators,omitempty"`
 	RefModel       *ModelInfo `json:"-"`
+}
+
+// BoundModelFields returns the fields bound outside the request body for a model input.
+func (m MethodInfo) BoundModelFields() []ModelField {
+	if m.IsArgsWrapped || len(m.Args) != 1 || m.Args[0].RefModel == nil {
+		return nil
+	}
+	var fields, queryDefaults []ModelField
+	for _, field := range m.Args[0].RefModel.Fields {
+		switch field.Source {
+		case "Path", "Header", "Query":
+			fields = append(fields, field)
+		case "Body":
+			if m.Method == "GET" {
+				field.Source = "Query"
+				queryDefaults = append(queryDefaults, field)
+			}
+		}
+	}
+	return append(fields, queryDefaults...)
 }
 
 type MetaInfo struct {
@@ -1772,8 +1792,7 @@ func Generate(schema *parser.Schema, targetDir string, conf *config.Config) erro
 							for _, f := range ref.Fields {
 								cleanFType := strings.Trim(f.OriginalType, "*[]! ")
 								if fRef, ok := ctx.ModelMap[cleanFType]; ok && len(fRef.Fields) > 0 {
-									fmt.Printf("❌ 错误: GET 方法 [%s] 的参数 [%s] 包含嵌套结构体 [%s]。GET 参数必须是扁平结构。\n", ep.Name, arg.Name, f.Name)
-									os.Exit(1)
+									return fmt.Errorf("%s: GET 方法 %s 的参数 %s 包含嵌套结构体 %s，GET 参数必须是扁平结构", ep.Pos, ep.Name, arg.Name, f.Name)
 								}
 							}
 						}
@@ -2687,15 +2706,20 @@ func formatValue(val parser.Value, targetType string, modelContext *ModelInfo, p
 }
 
 func renderAll(ctx *DataContext, targetDir string) error {
-	if err := os.MkdirAll(targetDir, 0755); err != nil {
+	if err := validateModelCycles(ctx); err != nil {
 		return err
 	}
-
-	// Step 0: Generate API Doc JSON & HTML if requested
-	if ctx.Config.Generator.EnableApiDocs {
-		if err := generateApiDocs(ctx, targetDir); err != nil {
-			return err
+	moduleFiles := make(map[string]string, len(ctx.Modules)+1)
+	moduleFiles["engine.gen.go"] = "核心引擎"
+	for _, mod := range ctx.Modules {
+		name := strings.ToLower(mod.Name) + ".gen.go"
+		if owner, exists := moduleFiles[name]; exists {
+			return fmt.Errorf("模块 %q 与 %q 的输出文件冲突: %s", mod.Name, owner, name)
 		}
+		moduleFiles[name] = mod.Name
+	}
+	if err := os.MkdirAll(targetDir, 0755); err != nil {
+		return err
 	}
 
 	for _, m := range ctx.Models {
@@ -2818,9 +2842,13 @@ func renderAll(ctx *DataContext, targetDir string) error {
 	}
 	formatted, err := imports.Process(filepath.Join(targetDir, "engine.gen.go"), buf.Bytes(), nil)
 	if err != nil {
-		formatted = buf.Bytes()
+		return fmt.Errorf("格式化 engine.gen.go: %w", err)
 	}
-	os.WriteFile(filepath.Join(targetDir, "engine.gen.go"), formatted, 0644)
+	type generatedFile struct {
+		name string
+		data []byte
+	}
+	outputs := []generatedFile{{name: "engine.gen.go", data: formatted}}
 
 	modT, err := template.New("module").Funcs(funcMap).Parse(moduleTmpl)
 	if err != nil {
@@ -2838,20 +2866,86 @@ func renderAll(ctx *DataContext, targetDir string) error {
 		if err := modT.Execute(&buf, modCtx); err != nil {
 			return fmt.Errorf("渲染模块 '%s' 模板失败: %v", mod.Name, err)
 		}
-		formatted, err := imports.Process(filepath.Join(targetDir, strings.ToLower(mod.Name)+".gen.go"), buf.Bytes(), nil)
+		name := strings.ToLower(mod.Name) + ".gen.go"
+		formatted, err := imports.Process(filepath.Join(targetDir, name), buf.Bytes(), nil)
 		if err != nil {
-			formatted = buf.Bytes()
+			return fmt.Errorf("格式化 %s: %w", name, err)
 		}
-		os.WriteFile(filepath.Join(targetDir, strings.ToLower(mod.Name)+".gen.go"), formatted, 0644)
+		outputs = append(outputs, generatedFile{name: name, data: formatted})
 	}
 
-	os.Remove(filepath.Join(targetDir, "models.gen.go"))
-	os.Remove(filepath.Join(targetDir, "binders.gen.go"))
-	os.Remove(filepath.Join(targetDir, "resolvers.gen.go"))
-	os.Remove(filepath.Join(targetDir, "decorators.gen.go"))
-	os.Remove(filepath.Join(targetDir, "validators.gen.go"))
-	os.Remove(filepath.Join(targetDir, "sources.gen.go"))
+	for _, output := range outputs {
+		if err := os.WriteFile(filepath.Join(targetDir, output.name), output.data, 0644); err != nil {
+			return fmt.Errorf("写入 %s: %w", output.name, err)
+		}
+	}
+	if ctx.Config.Generator.EnableApiDocs {
+		if err := generateApiDocs(ctx, targetDir); err != nil {
+			return err
+		}
+	}
+	return removeStaleGeneratedFiles(targetDir, moduleFiles)
+}
 
+func removeStaleGeneratedFiles(targetDir string, current map[string]string) error {
+	entries, err := os.ReadDir(targetDir)
+	if err != nil {
+		return err
+	}
+	for _, entry := range entries {
+		name := entry.Name()
+		lowerName := strings.ToLower(name)
+		if _, exists := current[lowerName]; exists || !strings.HasSuffix(lowerName, ".gen.go") || !entry.Type().IsRegular() {
+			continue
+		}
+		path := filepath.Join(targetDir, name)
+		content, err := os.ReadFile(path)
+		if err != nil {
+			return fmt.Errorf("读取 %s: %w", path, err)
+		}
+		header, _, _ := bytes.Cut(content, []byte("\n"))
+		header = bytes.TrimSuffix(header, []byte("\r"))
+		if !bytes.HasPrefix(header, []byte("// Code generated by github.com/xslasd/resgen ")) ||
+			!bytes.HasSuffix(header, []byte(". DO NOT EDIT.")) {
+			continue
+		}
+		if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+			return fmt.Errorf("删除旧生成文件 %s: %w", path, err)
+		}
+	}
+	return nil
+}
+
+func validateModelCycles(ctx *DataContext) error {
+	active := make(map[string]bool)
+	complete := make(map[string]bool)
+	var visit func(*ModelInfo) error
+	visit = func(model *ModelInfo) error {
+		if complete[model.Name] {
+			return nil
+		}
+		active[model.Name] = true
+		for _, field := range model.Fields {
+			next := ctx.ModelMap[field.GoType]
+			if next == nil {
+				continue
+			}
+			if active[next.Name] {
+				return fmt.Errorf("模型 %s 的字段 %s 按值引用 %s，形成递归结构", model.Name, field.Name, next.Name)
+			}
+			if err := visit(next); err != nil {
+				return err
+			}
+		}
+		delete(active, model.Name)
+		complete[model.Name] = true
+		return nil
+	}
+	for _, model := range ctx.Models {
+		if err := visit(model); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
